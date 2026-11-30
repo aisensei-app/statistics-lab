@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101325">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Statistics Lab｜30秒でわかる一様分布</title>
+<style>
+:root{color-scheme:dark;--bg:#101325;--panel:#1b2038;--line:#373f60;--ink:#f6f7ff;--muted:#bec6e2;--mint:#8ff4d5;--gold:#ffd987;--lav:#bdacff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 75% 0,#29264d,transparent 55%),var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Yu Gothic",sans-serif}
+main{max-width:720px;margin:auto;padding:16px clamp(12px,4vw,26px) 28px}
+header,.controls,.summary,.legend{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{margin-bottom:12px}.brand{font-weight:850;letter-spacing:.02em;color:var(--mint)}.lesson{color:var(--muted);font-size:.78rem}
+button{font:inherit;font-weight:750;cursor:pointer;border:1px solid var(--line);border-radius:13px;background:#252b48;color:var(--ink);min-height:46px;padding:7px 12px;touch-action:manipulation}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button:disabled,button[aria-disabled=true]{opacity:.65;cursor:default}
+@media(hover:hover){button:not(:disabled):hover{filter:brightness(1.14)}}
+.primary{background:var(--mint);color:#132b2c;border-color:transparent}
+[hidden]{display:none!important}
+.card{border:1px solid var(--line);border-radius:22px;background:var(--panel);padding:clamp(14px,4vw,24px)}
+.stage{overflow:hidden;min-height:clamp(335px,59svh,505px);display:grid;align-items:center;text-align:center;background:radial-gradient(ellipse at 50% 70%,#312957,transparent 75%),var(--panel)}
+.scene h2{margin:6px 0;color:var(--mint);font-size:clamp(1.55rem,7vw,2.65rem);line-height:1.2}
+.scene p{margin:5px 0;font-weight:690;font-size:clamp(.95rem,4vw,1.22rem)}
+.scene .phase{color:var(--lav);font-size:.82rem}
+.hero{font-size:clamp(3rem,15vw,5rem);line-height:1.2;margin:8px 0}
+.reveal{visibility:hidden}.reveal.shown{visibility:visible;animation:enter .36s both}
+.reveal.pop.shown{animation:pop .38s both}
+.roll.shown{animation:roll .65s both}
+.fade.shown{animation:fade 1.15s .22s both}
+.paused *{animation-play-state:paused!important}
+@keyframes enter{from{opacity:0;transform:translateY(12px)}}
+@keyframes pop{from{opacity:0;transform:scale(.76)}65%{transform:scale(1.05)}}
+@keyframes roll{from{opacity:0;transform:translateX(-55px) rotate(-100deg)}}
+@keyframes fade{0%{opacity:0}32%{opacity:1}100%{opacity:.55;text-decoration-color:currentColor}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes shake{20%,60%{transform:translateX(-5px) rotate(-5deg)}40%,80%{transform:translateX(5px) rotate(5deg)}}
+.controls{flex-wrap:wrap;margin-top:10px}.controls button{font-size:.88rem}
+.scene-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:10px}
+.scene-position{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.scene-nav button{width:100%}
+.numbers,.tokens{display:flex;justify-content:center;gap:clamp(4px,2vw,10px);margin:10px 0}
+.numbers span,.token{border:1px solid var(--line);background:#272e4e;border-radius:10px;padding:4px 9px}
+.fade{color:var(--muted);text-decoration:line-through;text-decoration-color:transparent}
+.formula{font-size:1.35rem;color:var(--gold);font-weight:850}
+.dice-chart{display:grid;grid-template-columns:34px repeat(6,1fr);gap:5px;max-width:410px;margin:10px auto 3px;align-items:end;font-size:.83rem}
+.axis{height:61px;display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid var(--muted);padding-right:4px;text-align:right;color:var(--muted)}
+.dice-bar{height:60px;border-radius:5px 5px 0 0;background:var(--mint);transform-origin:bottom}.shown .dice-bar{animation:grow .5s both}.dice-chart .die{border-bottom:1px solid var(--muted);align-self:stretch;display:flex;align-items:flex-end}
+.token{display:grid;justify-items:center;padding:4px;flex:0 1 64px}.token b{font-size:1.4rem}.token small{color:var(--mint)}
+h1{font-size:clamp(1.33rem,5.5vw,2rem);line-height:1.2;margin:0 0 10px}
+h2{font-size:1.12rem;margin:0}
+.game-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.game-head button{font-size:.8rem;flex-shrink:0}
+.muted{color:var(--muted);font-size:.87rem;margin:5px 0}
+.machine{text-align:center;margin:12px 0;background:radial-gradient(ellipse at center,#373262,transparent 75%),#161a30;border:1px solid var(--line);border-radius:16px;padding:8px}
+.chest{display:block;font-size:2.65rem;line-height:1.3}.drawing .chest{animation:shake .36s both}
+.latest{min-height:1.55em;font-weight:700}.batch{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 10px;font-size:.83rem;color:var(--muted)}
+.draws{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.draws button{padding:6px 2px;font-size:clamp(.73rem,3.5vw,1rem)}
+.results{margin-top:12px}
+.summary strong{color:var(--mint);font-variant-numeric:tabular-nums}
+.legend{margin:8px 0;color:var(--muted);font-size:.77rem;justify-content:flex-start}
+.legend i{height:14px;border-left:2px dashed var(--gold)}
+.chart{display:grid;gap:7px}
+.row{display:grid;grid-template-columns:67px minmax(30px,1fr) minmax(99px,auto);gap:7px;align-items:center;font-size:.86rem}
+.track{height:17px;background:#111629;border-radius:4px;position:relative}
+.fill{display:block;background:var(--mint);height:100%;width:0;border-radius:4px;transition:width .3s ease}
+.track::after{content:"";position:absolute;left:20%;top:-2px;bottom:-2px;border-left:2px dashed var(--gold)}
+.value{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.scale{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin:0 106px 0 74px}
+.foot{margin:12px 0 0;color:var(--muted);font-size:.84rem}
+.reset{margin-top:10px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.textbook{margin-top:10px;border-radius:15px;background:var(--panel)}
+.textbook summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;border-radius:15px;padding:9px 14px;background:var(--gold);color:#32230e}
+.textbook summary::-webkit-details-marker{display:none}
+.textbook-label{display:grid;line-height:1.35}
+.textbook-label small{font-size:.76rem;font-weight:700}
+.textbook-label strong{font-size:1.06rem}
+.textbook-toggle{font-size:1.4rem;line-height:1}
+.textbook-toggle::after{content:"＋"}
+.textbook[open] .textbook-toggle::after{content:"−"}
+.textbook-body{padding:8px 14px 12px}
+.textbook summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.textbook p{margin:8px 0}
+.density-formula{display:flex;align-items:center;gap:8px;margin:14px 0;color:var(--gold);font-size:1.1rem}
+.density-formula table{border-spacing:6px 2px;text-align:left;font:inherit}
+.brace{font:3rem/1 Georgia,serif}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">Statistics Lab</span><span class="lesson">第6回｜代表的な確率分布 1</span></header>
+<section id="intro" aria-label="30秒でわかる一様分布">
+<div class="stage card" id="stage">
+<section class="scene">
+<p class="phase">現象の観察</p>
+<div class="hero reveal pop" data-at="300" aria-hidden="true">∑ 🎲</div>
+<p class="reveal" data-at="50">昔、数学者たちは考えました。</p>
+<p class="reveal" data-at="1300">「偶然に起こる現象も、</p>
+<p class="reveal" data-at="2200">数式で表せないだろうか？」</p>
+</section>
+<section class="scene" hidden>
+<p class="reveal" data-at="0">例えば、サイコロ。</p>
+<div class="hero roll reveal" data-at="90" aria-hidden="true">🎲</div>
+<p class="reveal fade" data-at="280">材質 · 重さ · 空気抵抗</p>
+<p class="reveal" data-at="1000">余計な情報を取り除き、出る目だけに注目。</p>
+<div class="numbers" id="numbers"></div>
+<h2 class="reveal pop" data-at="2700">抽象化</h2>
+</section>
+<section class="scene" hidden>
+<p class="phase">数学的な表現</p>
+<p class="reveal" data-at="0">公平なサイコロなら、</p>
+<p class="reveal" data-at="550">どの目も同じ確率。</p>
+<div class="reveal" data-at="1300">
+<p class="muted">縦軸：確率</p>
+<div class="dice-chart" id="diceChart" role="img" aria-label="1から6まで、すべての目の確率が6分の1の棒グラフ"></div>
+<p class="muted">横軸：出る目</p>
+</div>
+<p class="reveal formula" data-at="2200">どの目も 1/6</p>
+<p class="reveal" data-at="2750">数字と確率の関係を表せた！</p>
+</section>
+<section class="scene" hidden>
+<div class="hero reveal pop" data-at="0" aria-hidden="true">🎲 ◉ 🎟️</div>
+<p class="reveal" data-at="0">同じ性質を持つ現象を、</p>
+<p class="reveal" data-at="600">共通の数学的モデルで表す。</p>
+<p class="phase reveal" data-at="1150">一般化</p>
+<h2 class="reveal pop" data-at="1500">離散一様分布</h2>
+<p class="reveal" data-at="2150">n種類の結果が同じ確率なら</p>
+<p class="reveal formula pop" data-at="2950">各結果の確率は 1/n</p>
+</section>
+<section class="scene" hidden>
+<p class="phase">現代への応用</p>
+<p class="reveal" data-at="0">現代では、この考え方を</p>
+<p class="reveal" data-at="600">プログラムにも組み込める。</p>
+<div class="formula reveal" data-at="1150">1/5 → 1〜5を等確率で選ぶ</div>
+<h2 class="reveal pop" data-at="1900">公平なガチャ</h2>
+<div class="tokens" id="introItems"></div>
+</section>
+<section class="scene" hidden>
+<p class="phase">実際の体験</p>
+<div class="hero reveal pop" data-at="0" aria-hidden="true">🎁</div>
+<p class="reveal" data-at="0">数学の力で作られたガチャ。</p>
+<p class="reveal" data-at="700">実際に体験してみよう！</p>
+<div class="tokens" id="playItems"></div>
+<button id="play" class="primary reveal pop" data-at="1500">PLAY！ ガチャを始める</button>
+</section>
+</div>
+<details id="textbook" class="textbook" hidden>
+<summary><span class="textbook-label"><small>教科書の式 · 連続一様分布</small><strong>確率密度関数を見る</strong></span><span class="textbook-toggle" aria-hidden="true"></span></summary>
+<div class="textbook-body">
+<p><i>a</i> &lt; <i>b</i> とし、<i>X</i> が区間 [<i>a</i>, <i>b</i>] 上の連続一様分布に従うとき、確率密度関数は次のようになります。</p>
+<div class="density-formula" role="math" aria-label="エフ エックスは、エー以上ビー以下ではビー引くエー分の1、それ以外では0">
+<span aria-hidden="true"><i>f</i>(<i>x</i>) =</span><span class="brace" aria-hidden="true">{</span>
+<table aria-hidden="true"><tbody>
+<tr><td>1 / (<i>b</i> − <i>a</i>)</td><td>(<i>a</i> ≤ <i>x</i> ≤ <i>b</i>)</td></tr>
+<tr><td>0</td><td>（それ以外）</td></tr>
+</tbody></table>
+</div>
+<p class="muted">ガチャでは、各アイテムが出る確率は 1/5。連続一様分布では、区間の確率は<strong>グラフの下の面積</strong>で求めます。たとえば区間の半分に入る確率は 1/2 です。</p>
+</div>
+</details>
+<nav class="scene-nav" aria-label="場面の移動">
+<button id="prev" disabled>← 戻る</button>
+<span class="scene-position" id="scenePosition" role="status">1 / 6</span>
+<button id="next" class="primary">次へ →</button>
+</nav>
+<div class="controls">
+<button id="pause">一時停止</button><button id="restart">最初から</button><button id="skip">ガチャへ →</button>
+</div>
+</section>
+<section id="game" hidden aria-label="公平なガチャ">
+<div class="card">
+<div class="game-head"><h1 id="gameTitle" tabindex="-1">公平なガチャ</h1><button id="replay">導入を見る</button></div>
+<p class="muted">5種類とも毎回20％。前に出た結果は、次の抽選に影響しません。</p>
+<div class="machine" id="machine">
+<span class="chest" id="chest" aria-hidden="true">🎁</span>
+<div class="latest" id="latest" role="status">何回引いてみる？</div>
+<div class="batch" id="batch" aria-label="直近の抽選の内訳"></div>
+</div>
+<div class="draws" aria-label="抽選回数">
+<button class="primary" data-draw="1">1回</button>
+<button data-draw="10">10連</button>
+<button data-draw="100">100連</button>
+<button data-draw="1000">1,000連</button>
+</div>
+</div>
+<section class="card results" aria-labelledby="resultsTitle">
+<div class="summary"><h2 id="resultsTitle">累計の結果</h2><strong id="total">0回</strong></div>
+<div class="legend"><i aria-hidden="true"></i>理論値 20％</div>
+<div id="chart" class="chart"></div>
+<div class="scale" aria-hidden="true"><span>0％</span><span>100％</span></div>
+<p class="foot" id="note">1回引いて、相対度数と理論値を見比べよう。</p>
+<button class="reset" id="reset" disabled>結果をリセット</button>
+</section>
+</section>
+<noscript>教材を使うにはブラウザのJavaScriptを有効にしてください。</noscript>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const items = [["🗡️","剣"],["🛡️","盾"],["💍","指輪"],["🧪","薬"],["💎","宝石"]];
+const integer = new Intl.NumberFormat("ja-JP");
+const intro = byId("intro");
+const game = byId("game");
+const stage = byId("stage");
+const pause = byId("pause");
+const drawButtons = [...document.querySelectorAll("[data-draw]")];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const scenes = [...stage.querySelectorAll(".scene")];
+const dice = Array.from({length:6}, (_, index) => index + 1);
+byId("numbers").innerHTML = dice.map((n, i) => '<span class="reveal pop" data-at="' + (1550+i*140) + '">' + n + '</span>').join("");
+byId("diceChart").innerHTML = '<div class="axis"><span>1/6</span><span>0</span></div>' +
+  dice.map((_, i) => '<div class="die"><div class="dice-bar" style="width:100%;animation-delay:' + i*55 + 'ms"></div></div>').join("") +
+  '<span></span>' + dice.map(n => '<span>' + n + '</span>').join("");
+for (const id of ["introItems", "playItems"]) {
+  byId(id).innerHTML = items.map(([emoji, name], i) =>
+    '<span class="token reveal pop" data-at="' + ((id === "introItems" ? 2300 : 350) + i*180) +
+    '" aria-label="' + name + ' 20％"><b aria-hidden="true">' + emoji + '</b><small>20％</small></span>').join("");
+}
+const cues = scenes.map(scene => [...scene.querySelectorAll("[data-at]")]);
+let elapsed = 0;
+let lastTick = null;
+let frame = null;
+let playing = false;
+let sceneIndex = 0;
+const prev = byId("prev");
+const next = byId("next");
+const sceneDuration = 5000;
+
+function renderIntro() {
+  for (const cue of cues[sceneIndex]) {
+    if (elapsed >= Number(cue.dataset.at)) cue.classList.add("shown");
+  }
+}
+
+function tick(now) {
+  if (lastTick !== null) elapsed = Math.min(sceneDuration, elapsed + now - lastTick);
+  lastTick = now;
+  renderIntro();
+  if (elapsed === sceneDuration) {
+    playing = false;
+    lastTick = null;
+    pause.textContent = "再生完了";
+    pause.disabled = true;
+    return;
+  }
+  frame = requestAnimationFrame(tick);
+}
+
+function stopIntro() {
+  cancelAnimationFrame(frame);
+  playing = false;
+  lastTick = null;
+  stage.classList.add("paused");
+}
+
+function resumeIntro() {
+  playing = true;
+  pause.disabled = false;
+  pause.textContent = "一時停止";
+  stage.classList.remove("paused");
+  frame = requestAnimationFrame(tick);
+}
+
+function showScene(index) {
+  stopIntro();
+  elapsed = 0;
+  sceneIndex = index;
+  for (const cue of cues[index]) cue.classList.remove("shown");
+  scenes.forEach((scene, i) => { scene.hidden = i !== index; });
+  byId("scenePosition").textContent = (index + 1) + " / " + scenes.length;
+  byId("textbook").hidden = index !== 3;
+  prev.disabled = index === 0;
+  next.disabled = index === scenes.length - 1;
+  renderIntro();
+  resumeIntro();
+}
+
+function startIntro(focus) {
+  game.hidden = true;
+  intro.hidden = false;
+  showScene(0);
+  if (focus) {
+    next.focus();
+    window.scrollTo(0, 0);
+  }
+}
+
+prev.addEventListener("click", () => {
+  showScene(sceneIndex - 1);
+  if (prev.disabled) next.focus();
+});
+next.addEventListener("click", () => {
+  showScene(sceneIndex + 1);
+  if (next.disabled) prev.focus();
+});
+
+pause.addEventListener("click", () => {
+  if (playing) {
+    stopIntro();
+    pause.textContent = "再開";
+  } else {
+    resumeIntro();
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) lastTick = null;
+});
+byId("restart").addEventListener("click", () => startIntro(true));
+byId("replay").addEventListener("click", () => startIntro(true));
+function openGame() {
+  stopIntro();
+  intro.hidden = true;
+  game.hidden = false;
+  byId("gameTitle").focus();
+  window.scrollTo(0, 0);
+}
+byId("skip").addEventListener("click", openGame);
+byId("play").addEventListener("click", openGame);
+
+const counts = items.map(() => 0);
+let total = 0;
+let busy = false;
+byId("chart").innerHTML = items.map(([emoji, name], i) =>
+  '<div class="row"><span><span aria-hidden="true">' + emoji + '</span> ' + name +
+  '</span><div class="track" aria-hidden="true"><span class="fill" id="bar' + i +
+  '"></span></div><span class="value" id="value' + i + '"></span></div>').join("");
+
+function updateResults() {
+  byId("total").textContent = integer.format(total) + "回";
+  counts.forEach((count, index) => {
+    const percentage = total ? count / total * 100 : 0;
+    byId("bar" + index).style.width = percentage + "%";
+    byId("value" + index).textContent = integer.format(count) + "回 · " +
+      (total ? percentage.toFixed(1) + "％" : "—");
+  });
+  byId("note").textContent = total
+    ? "回数を増やすと相対度数は20％に近づく傾向があります。途中では20％から離れることもあります。"
+    : "1回引いて、相対度数と理論値を見比べよう。";
+  byId("reset").disabled = busy || total === 0;
+}
+
+// Reject the incomplete set at the end of the 32-bit range.
+// Every accepted residue then has the same number of representatives.
+const limit = Math.floor(2 ** 32 / items.length) * items.length;
+function sampleBatch(n) {
+  const random = new Uint32Array(n);
+  crypto.getRandomValues(random);
+  const batch = items.map(() => 0);
+  let last = 0;
+  const retry = new Uint32Array(1);
+  for (let value of random) {
+    while (value >= limit) value = crypto.getRandomValues(retry)[0];
+    last = value % items.length;
+    batch[last]++;
+  }
+  return { batch, last };
+}
+
+function draw(n) {
+  if (busy) return;
+  const { batch, last } = sampleBatch(n);
+  busy = true;
+  byId("reset").disabled = true;
+  byId("replay").disabled = true;
+  drawButtons.forEach(button => button.setAttribute("aria-disabled", "true"));
+  byId("machine").classList.add("drawing");
+  byId("chest").textContent = "🎁";
+  byId("latest").textContent = "抽選中…";
+  byId("batch").replaceChildren();
+  setTimeout(() => {
+    total += n;
+    batch.forEach((count, index) => { counts[index] += count; });
+    byId("chest").textContent = n === 1 ? items[last][0] : "✨";
+    byId("latest").textContent = n === 1 ? items[last][1] + "を獲得！" : integer.format(n) + "回の獲得結果";
+    if (n > 1) {
+      byId("batch").replaceChildren(...items.map(([emoji, name], i) => {
+        const entry = document.createElement("span");
+        entry.textContent = emoji + " " + name + " " + integer.format(batch[i]);
+        return entry;
+      }));
+    }
+    byId("machine").classList.remove("drawing");
+    busy = false;
+    byId("replay").disabled = false;
+    drawButtons.forEach(button => button.removeAttribute("aria-disabled"));
+    updateResults();
+  }, reduced.matches ? 0 : 380);
+}
+
+drawButtons.forEach(button => button.addEventListener("click", () => draw(Number(button.dataset.draw))));
+byId("reset").addEventListener("click", () => {
+  if (busy) return;
+  counts.fill(0);
+  total = 0;
+  byId("chest").textContent = "🎁";
+  byId("latest").textContent = "結果をリセットしました";
+  byId("batch").replaceChildren();
+  updateResults();
+  drawButtons[0].focus();
+});
+updateResults();
+startIntro(false);
+</script>
+</body>
+</html>
