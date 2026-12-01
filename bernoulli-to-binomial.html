@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Statistics Lab｜ベルヌーイ分布と10連ガチャ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#332759,#101325 65%);color:#f6f7ff;font:16px/1.55 system-ui,sans-serif;min-height:100vh}main{max-width:680px;margin:auto;padding:18px clamp(12px,4vw,25px)}header{color:#8ff4d5;font-weight:800}h1{font-size:clamp(1.55rem,6vw,2.4rem);line-height:1.2;margin:12px 0}h2{font-size:1.1rem;margin:0}.panel{background:#1c2037;border:1px solid #414465;border-radius:18px;padding:14px;margin-top:12px}p{margin:8px 0}.sub{color:#cbd1e8;font-size:.88rem}.gold{color:#ffda86}.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:12px 0}.tile{display:grid;grid-template-columns:minmax(0,1fr);place-content:center;text-align:center;min-width:0;min-height:88px;aspect-ratio:4/5;border-radius:9px;border:1px solid #64618f;background:linear-gradient(140deg,#322954,#222642);overflow:hidden;color:#ded6fa}.tile.revealed{background:#303753;animation:flip .3s ease-out}.tile.hit{background:#513618;border:2px solid #ffda86;color:#ffe9ac;animation:hit .65s ease-out}.icon{font-size:clamp(1.2rem,6vw,2.3rem)}.tile small{overflow-wrap:anywhere;font-size:clamp(.59rem,2.7vw,.85rem)}.tile b{font-size:.95rem}.actions{display:flex;gap:8px;flex-wrap:wrap}button{background:#8ff4d5;color:#112c2b;border:0;border-radius:10px;min-height:46px;font:inherit;font-weight:800;padding:8px 14px;cursor:pointer}button.secondary{background:#353c5b;color:white}button:focus-visible,summary:focus-visible{outline:3px solid #ffda86;outline-offset:3px}button[aria-disabled=true]{opacity:.65;cursor:default}.result{min-height:3.1em;font-weight:750}.celebration{color:#ffe5a7;background:#503419;border:1px solid #ffda86;border-radius:10px;padding:8px;text-align:center;font-weight:900;animation:hit .65s ease-out}summary{cursor:pointer;color:#ffda86;font-weight:750;padding:8px 0}details p{overflow-wrap:anywhere}@keyframes flip{from{transform:perspective(240px) rotateY(90deg);opacity:.5}}@keyframes hit{0%{transform:scale(.9)}45%{transform:scale(1.07);box-shadow:0 0 18px #ffd36a}100%{transform:scale(1)}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+.compare{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.compare th,.compare td{padding:6px 3px;text-align:right;border-bottom:1px solid #414465}.compare th:first-child{text-align:left}.compare thead{color:#cbd1e8}.observed{color:#8ff4d5}.sample-actions{margin-top:10px}
+.purchase{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}.spend{display:grid;align-content:center;gap:1px;padding:4px 9px;border:1px solid #64618f;border-radius:10px;background:#272c45;margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}.spend small{font-size:.72rem;color:#cbd1e8}.spend strong{font-size:.95rem;color:#ffda86}
+[hidden]{display:none!important}.slide-deck{margin-top:16px}.slide-stage{display:grid;align-items:center;min-height:295px;text-align:center;background:radial-gradient(ellipse at center,#37305c,#1c2037 75%)}.slide{padding:8px 0}.slide h2{font-size:clamp(1.36rem,6vw,2rem);line-height:1.25;margin:8px 0}.slide p{margin:10px 0}.slide-kicker{color:#8ff4d5;font-weight:750;font-size:.83rem}.slide-number{font-size:clamp(1.3rem,6vw,2.2rem);font-weight:850;color:#ffda86}.slide .beat{animation:slide-in .38s both;animation-delay:var(--delay,0ms)}.demo-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:280px;margin:12px auto}.demo-cards span{padding:4px;border:1px solid #64618f;border-radius:7px;background:#303753}.demo-cards .gold{border-color:#ffda86}.slide-nav,.slide-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}.slide-nav button{min-width:82px}.slide-nav button:disabled{opacity:.45;cursor:default}.replay{margin-top:8px}@keyframes slide-in{from{opacity:0;transform:translateY(9px)}}
+.story-card{width:62px;height:82px;display:grid;place-items:center;margin:10px auto;background:#302947;border:1px solid #9483c0;border-radius:9px;color:#ffda86;font-size:1.9rem;font-weight:850}.story-card.flipped{animation:flip .3s ease-out}.story-card.rewind{animation-name:flip}.choices{display:flex;justify-content:center;gap:8px}.choices button[aria-pressed=true]{background:#ffda86}.probability-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.probability-pair div{padding:8px;background:#302947;border-radius:9px}.probability-pair b,.probability-pair span{display:block}.probability-pair b{color:#ffda86;font-size:1.3rem}.formula{font-size:clamp(1.1rem,5vw,1.6rem)}#substitution{min-height:1.55em}
+</style>
+<main>
+<header>Statistics Lab · <span id="distributionLabel">ベルヌーイ分布</span></header>
+<h1>★5 ドラゴンソード、出る？</h1>
+<section class="slide-deck" id="lesson" aria-label="ベルヌーイ分布と二項分布の導入">
+<div class="panel slide-stage">
+<section class="slide">
+<p class="slide-kicker beat">ある数学者は考えた……</p>
+<div class="story-card beat" style="--delay:200ms" aria-hidden="true">?</div>
+<h2 class="beat" style="--delay:420ms">ガチャを1回。<br>★5 ドラゴンソードは出る？</h2>
+<p class="beat" style="--delay:680ms">この「出る・出ない」を、数学の式で表せないだろうか？</p>
+</section>
+<section class="slide" hidden>
+<h2 class="beat">引いた結果を0か1で記録</h2>
+<p class="sub">ドラゴンソードなら1、それ以外なら0。</p>
+<div class="story-card" id="singleCard" aria-hidden="true">?</div>
+<button type="button" id="singleDraw">1回だけ引く</button>
+<div id="record" hidden>
+<p>このカードはどちらで記録する？</p>
+<div class="choices"><button type="button" data-record="0">0</button><button type="button" data-record="1">1</button></div>
+</div>
+<p id="recordFeedback" role="status"></p>
+</section>
+<section class="slide" hidden>
+<h2 class="beat">引く前に戻ってみよう</h2>
+<div class="story-card rewind beat" style="--delay:120ms" aria-hidden="true">?</div>
+<p class="beat" style="--delay:330ms">まだ結果は未確定。0と1はそれぞれどれくらい起こりそう？</p>
+<div class="probability-pair beat" style="--delay:580ms">
+<div>出ない → 0<b>99％</b><span>一般には 1 − p</span></div>
+<div>出る → 1<b>1％</b><span>一般には p</span></div>
+</div>
+</section>
+<section class="slide" hidden>
+<h2 class="beat">2つの確率を、1つの式に</h2>
+<p class="slide-number beat formula">P(X = x) = p<sup>x</sup>(1 − p)<sup>1 − x</sup></p>
+<p class="sub">x は0か1。p は出る確率（0 &lt; p &lt; 1）。</p>
+<div class="choices"><button type="button" data-formula="0" aria-pressed="false">x = 0</button><button type="button" data-formula="1" aria-pressed="false">x = 1</button></div>
+<p id="substitution" role="status">0か1を入れてみよう。</p>
+<p class="sub">0乗の因子は1になり、もう片方の確率が残ります。</p>
+<p class="beat gold" style="--delay:570ms"><strong>ベルヌーイ分布の確率質量関数</strong></p>
+</section>
+<section class="slide" hidden>
+<p class="slide-kicker">二項分布への橋渡し</p>
+<h2 class="beat">1枚から、10枚へ</h2>
+<div class="demo-cards" aria-hidden="true"><span class="beat" style="--delay:0ms">?</span><span class="beat" style="--delay:48ms">?</span><span class="beat" style="--delay:96ms">?</span><span class="beat" style="--delay:144ms">?</span><span class="beat" style="--delay:192ms">?</span><span class="beat" style="--delay:240ms">?</span><span class="beat" style="--delay:288ms">?</span><span class="beat" style="--delay:336ms">?</span><span class="beat" style="--delay:384ms">?</span><span class="beat" style="--delay:432ms">?</span></div>
+<p class="beat" style="--delay:540ms"><strong>10連で、ドラゴンソードが1本以上出る確率はどれくらい？</strong></p>
+<p class="sub beat" style="--delay:740ms">出たカードには「1」、それ以外には「0」。<br>「1」の数が、出た本数です。</p>
+</section>
+</div>
+<nav class="slide-nav" aria-label="導入スライドの移動">
+<button class="secondary" id="lessonBack" type="button">← 戻る</button><span id="lessonPosition" class="sub" role="status"></span><button id="lessonNext" type="button">次へ →</button>
+</nav>
+<div class="slide-footer"><button class="secondary" id="lessonSkip" type="button">10連ガチャへ進む</button></div>
+</section>
+<div id="experiment" hidden>
+<button class="secondary replay" id="lessonReplay" type="button">導入をもう一度見る</button>
+<section class="panel" aria-labelledby="gacha">
+<h2 id="gacha">10連ガチャ <span class="gold">★5 ドラゴンソード</span></h2>
+<p class="sub">ドラゴンソードが出たら <strong>1</strong>、それ以外が出たら <strong>0</strong>。</p>
+<ol class="grid" id="cards" aria-label="10回の抽選結果"></ol>
+<p id="celebration" class="celebration" hidden>✦ ★5 ドラゴンソードを獲得！ ✦</p>
+<p id="result" class="result" role="status">10枚のカードをめくって確かめよう。</p>
+<div class="actions"><div class="purchase"><button id="draw">3,000円で10連を引く</button><p class="spend" role="status"><small>累計金額（仮想）</small><strong id="spent">0円</strong></p></div><button id="skip" class="secondary" hidden>残りを一度にめくる</button><button id="resetGame" class="secondary" type="button">リセット</button></div>
+<p class="sub">授業用シミュレーションです。実際の支払いはありません。各回は独立で、出現率は毎回1％です。</p>
+</section>
+<section class="panel" aria-labelledby="compare-title">
+<h2 id="compare-title">10連1セットで何本出る？</h2>
+<p class="sub" id="sets" aria-live="polite">集計した10連は0セット</p>
+<p class="sub"><strong>理論確率の前提</strong><br>1回ごとの当たり確率は毎回1％で、10回の抽選は互いに独立です。</p>
+<table class="compare">
+<thead><tr><th scope="col">当たり本数</th><th scope="col">実験の割合</th><th scope="col">理論の確率</th></tr></thead>
+<tbody id="comparison"></tbody>
+</table>
+<div class="sample-actions"><button class="secondary" id="simulate">10連を100セット試す</button></div>
+</section>
+<details class="panel" id="explain">
+<summary>教科書の式と、10連の答えを見る</summary>
+<p><strong>1枚ごとがベルヌーイ分布。</strong> ドラゴンソードが出たかを <i>X</i> とすると、P(<i>X</i> = 1) = 0.01、P(<i>X</i> = 0) = 0.99。</p>
+<p><strong>10枚の「1」の合計が、ドラゴンソードの本数。</strong> この合計は二項分布 Bin(10, 0.01) に従います。</p>
+<p><strong>ちょうど1本</strong>なら、当たり1枚と外れ9枚。1枚目だけが当たる確率は 0.01 × 0.99<sup>9</sup>。当たりの位置は10通りあるので、10 × 0.01 × 0.99<sup>9</sup> ≈ 9.14％。</p>
+<p>10枚すべてが0になる確率は 0.99<sup>10</sup> ≈ 90.44％。だから、1本以上出る確率は <strong class="gold">1 − 0.99<sup>10</sup> ≈ 9.56％</strong>。</p>
+</details>
+</div>
+</main>
+<script>
+"use strict";
+const cards = document.getElementById("cards");
+const draw = document.getElementById("draw");
+const skip = document.getElementById("skip");
+const spent = document.getElementById("spent");
+const pricePerSet = 3000;
+let totalSpent = 0;
+const celebration = document.getElementById("celebration");
+const result = document.getElementById("result");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const ordinary = [["🛡️","盾"],["💍","指輪"],["🧪","薬"],["💎","宝石"]];
+const tiles = Array.from({length:10}, (_, index) => {
+  const tile = document.createElement("li");
+  cards.append(tile);
+  return tile;
+});
+let batch = [], shown = 0, hits = 0, timer;
+const sampleCounts = [0, 0, 0, 0];
+const simulate = document.getElementById("simulate");
+const noHit = .99 ** 10;
+const oneHit = 10 * .01 * .99 ** 9;
+const twoHits = 45 * .01 ** 2 * .99 ** 8;
+const theoretical = [noHit, oneHit, twoHits, 1 - noHit - oneHit - twoHits];
+const percent = x => (100 * x).toFixed(2) + "％";
+const comparison = document.getElementById("comparison");
+
+function updateComparison() {
+  const sets = sampleCounts.reduce((sum, count) => sum + count, 0);
+  document.getElementById("sets").textContent = "集計した10連は" + sets.toLocaleString("ja-JP") + "セット";
+  comparison.innerHTML = sampleCounts.map((count, i) =>
+    '<tr><th scope="row">' + (i === 3 ? "3本以上" : i + "本") +
+    '</th><td class="observed">' + (sets ? percent(count / sets) + "（" + count + "）" : "—") +
+    '</td><td>' + (i === 3 ? (theoretical[i] * 100).toFixed(4) + "％" : percent(theoretical[i])) + '</td></tr>').join("");
+}
+
+simulate.addEventListener("click", () => {
+  for (let set = 0; set < 100; set++) {
+    let swords = 0;
+    for (let card = 0; card < 10; card++) if (random100() === 0) swords++;
+    sampleCounts[Math.min(swords, 3)]++;
+  }
+  updateComparison();
+});
+updateComparison();
+function resetTiles() {
+  for (const [index,tile] of tiles.entries()) {
+    tile.className = "tile";
+    tile.textContent = "◇ " + (index+1);
+    tile.setAttribute("aria-label", (index+1) + "枚目、未公開");
+  }
+}
+function random100() {
+  const buffer = new Uint32Array(1);
+  do { crypto.getRandomValues(buffer); } while (buffer[0] >= 4294967200);
+  return buffer[0] % 100;
+}
+function reveal() {
+  const {hit, icon, label} = batch[shown];
+  const tile = tiles[shown++];
+  tile.className = "tile revealed" + (hit ? " hit" : "");
+  tile.removeAttribute("aria-label");
+  for (const [tag, text] of [["span",icon],["small",label],["b",hit ? "1" : "0"]]) {
+    const piece = document.createElement(tag);
+    if (tag === "span") { piece.className = "icon"; piece.setAttribute("aria-hidden","true"); }
+    piece.textContent = text;
+    tile.append(piece);
+  }
+  tile.firstChild.remove();
+  if (hit) {
+    hits++;
+    celebration.hidden = false;
+  }
+}
+function finish() {
+  result.textContent = "1が" + hits + "枚、0が" + (10-hits) + "枚。ドラゴンソードは" + hits + "本。";
+  draw.removeAttribute("aria-disabled");
+  draw.textContent = "もう一度 3,000円で引く";
+  sampleCounts[Math.min(hits, 3)]++;
+  updateComparison();
+  if (document.activeElement === skip) draw.focus();
+  skip.hidden = true;
+}
+function revealRest() {
+  clearTimeout(timer);
+  while (shown < batch.length) reveal();
+  finish();
+}
+function step() {
+  reveal();
+  if (shown === batch.length) finish();
+  else timer = setTimeout(step, batch[shown-1].hit ? 770 : 300);
+}
+draw.addEventListener("click", () => {
+  if (draw.getAttribute("aria-disabled") === "true") return;
+  draw.setAttribute("aria-disabled","true");
+  totalSpent += pricePerSet;
+  spent.textContent = totalSpent.toLocaleString("ja-JP") + "円";
+  resetTiles();
+  celebration.hidden = true;
+  shown = hits = 0;
+  batch = tiles.map(() => {
+    const roll = random100();
+    const hit = roll === 0;
+    const [icon,label] = hit ? ["⚔️","ドラゴンソード"] : ordinary[(roll-1)%ordinary.length];
+    return {hit,icon,label};
+  });
+  result.textContent = "カードをめくっています…";
+  if (reduced.matches) revealRest();
+  else { skip.hidden = false; timer = setTimeout(step,250); }
+});
+skip.addEventListener("click", revealRest);
+document.getElementById("resetGame").addEventListener("click", () => {
+  clearTimeout(timer);
+  batch = [];
+  shown = hits = 0;
+  totalSpent = 0;
+  spent.textContent = "0円";
+  sampleCounts.fill(0);
+  updateComparison();
+  resetTiles();
+  celebration.hidden = true;
+  skip.hidden = true;
+  draw.removeAttribute("aria-disabled");
+  draw.textContent = "3,000円で10連を引く";
+  result.textContent = "リセットしました。もう一度10連を引けます。";
+  draw.focus({preventScroll:true});
+});
+resetTiles();
+
+const lesson = document.getElementById("lesson");
+const experiment = document.getElementById("experiment");
+const lessonBack = document.getElementById("lessonBack");
+const lessonNext = document.getElementById("lessonNext");
+const slides = [...lesson.querySelectorAll(".slide")];
+const distributionLabel = document.getElementById("distributionLabel");
+let currentSlide = 0;
+function showSlide(index) {
+  currentSlide = index;
+  distributionLabel.textContent = index === slides.length - 1 ? "二項分布への橋渡し" : "ベルヌーイ分布";
+  slides.forEach((slide, i) => { slide.hidden = i !== index; });
+  lessonBack.disabled = index === 0;
+  lessonNext.textContent = index === slides.length - 1 ? "10連ガチャで確かめる" : "次へ →";
+  document.getElementById("lessonPosition").textContent = (index + 1) + " / " + slides.length;
+}
+function openExperiment() {
+  lesson.hidden = true;
+  experiment.hidden = false;
+  distributionLabel.textContent = "二項分布";
+  draw.focus({preventScroll:true});
+  window.scrollTo(0, 0);
+}
+lessonBack.addEventListener("click", () => {
+  showSlide(currentSlide - 1);
+  if (lessonBack.disabled) lessonNext.focus();
+});
+lessonNext.addEventListener("click", () => {
+  if (currentSlide === slides.length - 1) openExperiment();
+  else showSlide(currentSlide + 1);
+});
+document.getElementById("lessonSkip").addEventListener("click", openExperiment);
+document.getElementById("lessonReplay").addEventListener("click", () => {
+  experiment.hidden = true;
+  lesson.hidden = false;
+  singleDraw.disabled = false;
+  singleCard.textContent = "?";
+  singleCard.classList.remove("flipped");
+  record.hidden = true;
+  recordFeedback.textContent = "";
+  for (const choice of formulaButtons) choice.setAttribute("aria-pressed", "false");
+  document.getElementById("substitution").textContent = "0か1を入れてみよう。";
+  showSlide(0);
+  lessonNext.focus({preventScroll:true});
+  window.scrollTo(0, 0);
+});
+const singleDraw = document.getElementById("singleDraw");
+const singleCard = document.getElementById("singleCard");
+const record = document.getElementById("record");
+const recordFeedback = document.getElementById("recordFeedback");
+let singleValue;
+singleDraw.addEventListener("click", () => {
+  const roll = random100();
+  singleValue = Number(roll === 0);
+  const [icon, name] = singleValue ? ["⚔️", "★5 ドラゴンソード"] : ordinary[(roll - 1) % ordinary.length];
+  singleCard.textContent = icon;
+  singleCard.classList.add("flipped");
+  singleDraw.disabled = true;
+  record.hidden = false;
+  recordFeedback.textContent = name + "が出ました。";
+  record.querySelector("button").focus();
+});
+for (const button of record.querySelectorAll("button")) {
+  button.addEventListener("click", () => {
+    recordFeedback.textContent = Number(button.dataset.record) === singleValue
+      ? "正解！ 今回の記録は " + singleValue + " です。"
+      : "ドラゴンソードが出たかどうかで考えてみよう。";
+  });
+}
+const formulaButtons = [...document.querySelectorAll("[data-formula]")];
+for (const button of formulaButtons) {
+  button.addEventListener("click", () => {
+    for (const choice of formulaButtons) choice.setAttribute("aria-pressed", String(choice === button));
+    document.getElementById("substitution").innerHTML = button.dataset.formula === "0"
+      ? "p<sup>0</sup> × (1 − p)<sup>1</sup> = 1 × (1 − p) = 1 − p"
+      : "p<sup>1</sup> × (1 − p)<sup>0</sup> = p × 1 = p";
+  });
+}
+showSlide(0);
+</script>
+</html>
